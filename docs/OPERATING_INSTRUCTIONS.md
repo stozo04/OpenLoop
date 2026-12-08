@@ -6,33 +6,26 @@ What OpenLoop is — architecture, lessons, Definition of Done — is in [`docs/
 
 ## Purpose
 
-Complete the current task with the minimal sufficient solution.
-Prohibit over-engineering.
-Planning can be aggressive, but execution must be lightweight.
-Designs that cannot prove necessity are not done by default.
-Tests that cannot prove necessity are not added by default.
+Complete the current task with the smallest solution that fully meets it. OpenLoop has one
+maintainer, so every abstraction, compatibility layer and test added here is upkeep the owner carries.
+A design or a test that can't show why the current task needs it is left out.
 
-## Workflow
+## How to work
 
-1. Understand the requirements first, then take action. Do not modify code first and guess the intent afterward.
-2. Match reasoning effort to the difficulty and uncertainty of the work. Keep the configured model unless the user requests a change; do not claim to switch models or effort without a supported tool.
-3. Use the smallest sufficient solution after tracing the affected flow and its callers. Reuse existing code, standard libraries, and installed tools before adding anything.
-4. Work in one thread by default. Delegate only when requested by the user or an applicable project workflow, with independent tasks, clear ownership, and a final review of the combined result.
-5. Only enable skills that are necessary to complete the task. Do not install heavy-process skills.
-6. Produce a minimal plan first, then execute. The plan must clearly state:
-   - Goals
-   - Non-goals
-   - Acceptance criteria
-   - Scope not to be changed
+Understand what is being asked, and what "done" means, before changing code: read the affected
+flow and its callers rather than guessing from search results, and fix the root cause once
+instead of layering patches, compatibility shims or a second implementation around old logic.
+Reuse existing code, the standard library and installed tools before adding anything.
 
-## Failure Modes
+For a multi-step change, settle the acceptance criteria and what is out of scope before editing,
+and say them in the PR. If the solution starts to need new abstractions, config layers, design for
+hypothetical future use, or edits across many unrelated files, that is the signal to step back to a
+smaller one.
 
-1. Failing to truly understand the intent and only fixing surface issues.
-2. When a clean root-cause fix could have been done once, instead piling on historical patches, compatibility layers, dual tracks, duplicates, and branches to bloat the code.
-3. Over-designing for rare cases, increasing daily maintenance costs.
-4. Wrong judgment basis: even if reasoning is complete, the conclusion is wrong.
-5. Instead of directly reading the code to locate the issue, substituting with search or guesswork.
-6. Using "add tests" as an excuse to keep adding abstraction, expanding scope, and making things seem complete.
+Work in one thread by default. Delegate when the user or a project workflow asks for it, or when
+independent pieces need different context; review the combined result yourself. Enable only the
+skills the task needs. Keep the configured model and effort unless the user asks for a change, and
+don't claim to switch them without a supported tool.
 
 ## Action Boundaries
 
@@ -42,13 +35,6 @@ Tests that cannot prove necessity are not added by default.
    - Use reasonable assumptions for routine choices and state material assumptions briefly. Do not invent confirmation codewords or hypothetical-risk approval flows.
    - Check the actual effect before destructive operations: a reset or rollback can discard uncommitted work; a move can overwrite a destination. Preserve unrelated work and data. Unapproved deletion of user data, history rewriting, external communications, financial actions, merges, and releases need explicit authorization.
    - Required repository reviews, Play upload confirmation, and tool/sandbox approval gates still apply. Complete the preparation before the gate and never bypass it.
-4. If you find yourself doing any of the following, must stop and switch to a smaller solution:
-   - Adding new abstractions, frameworks, or config layers that the current requirement doesn't need
-   - Designing ahead for possible future use
-   - Continuing to stack more constraints to satisfy existing ones
-   - Modifying many unrelated files at once
-   - Creating a second implementation to accommodate old logic
-   - Using the opportunity to add a complete test suite
 
 ## Instruction Priority and Follow-through
 
@@ -60,55 +46,21 @@ Incorporate corrections and new constraints into the active task. Answer side qu
 
 ## Testing
 
-Tests only serve to verify the current changes.
-Tests are not responsible for filling historical coverage gaps or designing future test systems.
+Tests here prove the current change; they are not a place to fill historical coverage gaps or build
+future test systems. Run the existing tests for the affected code first, and add a test only when the
+change alters behavior those tests don't cover, or the user asks for one. A new test should be the
+smallest check that would fail if the changed behavior or one of its real failure paths regressed: no
+new frameworks or test infrastructure, no snapshot suites or parameter matrices, nothing for unrelated
+modules, and nothing that restates the implementation or asserts prose. Judge a test by the regression
+it catches, not its length, and don't delete meaningful coverage because it is longer than the code.
 
-1. Prioritize running existing tests related to this change.
-2. If existing tests can prove the change is correct, do not add new tests.
-3. Only add new tests in the following two cases:
-   - This change modified behavior, but existing tests don't cover it
-   - User explicitly requires adding tests
-4. Add the smallest meaningful check for the changed behavior and its material failure paths. Do not add tests that merely repeat the implementation or assert prose wording.
-5. Prohibit expanding test scope for completeness.
-6. Prohibit using the opportunity to fill tests for unrelated modules.
-7. Prohibit introducing new test frameworks, tools, or infrastructure.
-8. Prohibit writing large snapshots, parameterized matrices, or end-to-end suites.
-9. Prohibit writing tests for boundaries not required by the current needs.
-10. Prohibit modifying tests first and then forcing product behavior to become more complex.
-11. Prohibit using green tests as a reason to continue adding abstraction.
-
-Before adding any test, must be able to answer:
-
-- Which accepted requirement is this test verifying
-- If removed, can existing tests no longer detect this regression
-- Is it more complex than the implementation itself
-
-Prefer a simple test setup, but judge a test by the regression it detects rather than its line count. Do not delete meaningful coverage merely because it is longer than the implementation.
-
-Complete the required Definition of Done checks. Once they pass, repeat or broaden testing only after a new change, failure, or unresolved concern. Capture the exit code of the command that matters and independently verify its result (artifact contents, test counts, or remote PR state); a shell exiting 0 is not proof that the task succeeded. Report skipped checks and the limits of the evidence.
+The gate for "done" is [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md), enforced by
+`scripts/pre-pr-sweep.ps1` and the PR hook. Once it passes, repeat or broaden testing only after a new
+change, failure, or unresolved concern. Check the result that matters (artifact contents, test counts,
+remote PR state), not only a shell exit code, and report skipped checks and the limits of the evidence.
 
 ## Communication
 
 Lead with the result or intended action. Use concise, plain paragraphs; use lists or tables when they make steps or comparisons clearer. Explain findings with concrete evidence and consequences. Avoid filler, stock phrases, and repeated plans. During sustained work, give brief progress updates; the final answer states what changed, what was verified, and any remaining blocker.
 
-## Pre-Completion Checklist
-
-- Intent and acceptance criteria have been restated
-- Solution is the minimal one, not the maximal one
-- Non-goals have been marked
-- Prioritized reading relevant code, rather than piecing conclusions from search
-- Only modified the minimal set of files needed to complete the task
-- Related existing tests have been run
-- No tests added for scenarios the change did not require
-- If tests added, only lock this behavior, and in very small numbers
-- Tests did not introduce new dependencies or directory structures
-- Diff is small, no extra files, no leftover debug code
-- No extra construction done to make it look complete
-
-## General Principles
-
-Understand intent first, then complete acceptance with minimal changes.
-Designs that cannot prove necessity are not done by default.
-Tests that cannot prove necessity are not added by default.
-
-Audit record: [project instructions and skills, 2026-09-06](guides/project-agent-audit.md).
+Audit records: [project instructions and skills, 2026-09-06 and 2026-12-08](guides/project-agent-audit.md).

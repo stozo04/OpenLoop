@@ -1,6 +1,6 @@
 # OEM Regression Testing — API 34, Samsung, and LG
 
-OpenLoop ships to billions of devices. Crashes and media bugs often appear on **one OEM or one
+OpenLoop ships through Google Play to whatever Android devices its users own. Crashes and media bugs often appear on **one OEM or one
 API level** and nowhere else. This guide documents the three regression lanes we added so those
 bugs are caught **before** Crashlytics — without pretending a stock emulator is a Galaxy or an
 LG phone when it isn't.
