@@ -53,11 +53,11 @@ Missing? Create it once, then post a status.
 
 ## Required reading before you touch code
 
-Non-negotiable, in this order — `docs/OPENLOOP_INSTRUCTIONS.md` mandates it and the lens work sits on top of it:
+In this order — the lens work sits on top of these:
 
 1. `docs/OPENLOOP_INSTRUCTIONS.md` (the root `CLAUDE.md` / `AGENTS.md` point here)
-2. `docs/lessons_learned/README.md`, then **every core lesson in full: 008 and 011–032**.
-   Skim the index rows for 001–007, 009, 010.
+2. `docs/lessons_learned/README.md`, then every lesson whose Area is Camera, Camera (lenses),
+   Gestures or Media pipeline, in full.
    **031** (attach the effect once, switch by uniform) and **032** (the tracker's frame is not the
    renderer's frame) are the two that will bite you directly.
 3. `docs/PRD-camera-lenses.md` — the whole thing. §4b (prop vs character), §5 (architecture),

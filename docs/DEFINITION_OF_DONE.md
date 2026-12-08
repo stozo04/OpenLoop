@@ -6,9 +6,9 @@ The guiding principle: **don't trust "it compiles" — prove it.** Prove it buil
 
 ---
 
-## Production zero-error rule (non-negotiable)
+## Zero-error rule
 
-**OpenLoop is live in Production and reachable by billions of users. Any error the agent encounters while working — a failing test, a compile error, a lint error, a crash — MUST be fixed before a PR is created. No exceptions, even for pre-existing failures the agent did not introduce.**
+OpenLoop is published on Google Play, so a broken build or a crash reaches real users, and a red baseline hides the next regression. Any error the agent encounters while working — a failing test, a compile error, a lint error, a crash — is fixed before a PR is created, including pre-existing failures the agent did not introduce.
 
 - "Not my change" is **not** a reason to leave a red build. If you touch a module and its tests don't compile or don't pass, you fix them as part of the work. If the fix is genuinely out of scope, you **stop and flag it to the owner and get explicit direction** — you do not open a PR on top of a known-broken baseline.
 - A PR must be opened only from a **fully green** state: clean debug + release build, **0 test failures**, **0 lint errors, 0 lint warnings, 0 compiler warnings, 0 Markdown/spelling/inspection findings**. A known failing test in the branch is a release blocker, full stop.
@@ -340,7 +340,7 @@ A command finishing is **not** a passed build. Confirm all three:
 ## Copy-paste checklist for a PR
 
 ```text
-- [ ] Production zero-error rule honored: NO known failing test / compile / lint error left behind (pre-existing included), or escalated to the owner
+- [ ] Zero-error rule honored: NO known failing test / compile / lint error left behind (pre-existing included), or escalated to the owner
 - [ ] M1 — every NEW `.md` in this PR is under `docs/` or the `docs/README.md` § Enforcement allowlist (checked with `git diff --diff-filter=A`); the doc-layout allowlist was NOT widened to fit a file
 - [ ] M2 — markdownlint run locally to 0 BEFORE the commit (not left for CI); MD047/MD022/MD032 clear
 - [ ] M3 — instruction changes went into the shared `docs/OPERATING_INSTRUCTIONS.md` / `docs/OPENLOOP_INSTRUCTIONS.md`; root `CLAUDE.md` / `AGENTS.md` are still content-free pointers, still byte-identical

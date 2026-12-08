@@ -198,8 +198,8 @@ isolation.
 - **Lesson 017** — no `mockk` in `androidTest`.
 - **Lesson 008** — real temp dirs for `File`, one shared `TestDispatcher`.
 
-Read the full core tier (008, 011–032) before touching code — `docs/OPENLOOP_INSTRUCTIONS.md` requires it, and the
-lens-specific ones above are not optional.
+Read the lessons whose Area covers camera, lenses, gestures and the media pipeline before touching code
+(index: `docs/lessons_learned/README.md`); the lens-specific ones above each cost a real bug.
 
 ### 4.3 Tests you inherit for free
 

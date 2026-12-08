@@ -15,27 +15,25 @@ Tools: Android Studio, Git/GitHub, Supabase, Google services (Gmail, Calendar, D
 
 Open-source Android camera app for creating custom, speed-controlled video loops ("Boomerangs"). Unlike proprietary apps with rigid speed configs, OpenLoop gives users real-time playback speed control with 100% on-device processing.
 
-Apache 2.0 licensed. Early-stage — concept spike through gallery feature complete, core "loop" generation still ahead.
+Apache 2.0 licensed. Published on Google Play, so a broken build or a crash reaches real users' phones; Crashlytics reports what they hit.
 
-## Critical Rule — Do Not Trust Your Training Data
+## Check current Android facts before relying on them
 
-Your knowledge cutoff could be a year old. **Do not assume** you know the current version of any Google standard, Android API behavior, Jetpack library pattern, testing framework convention, or Play Store requirement. Before making any claim about how something works or what Google recommends, **web-search `developer.android.com` first**. This applies to everything — architecture patterns, Compose APIs, DataStore usage, CameraX, coroutines, permissions, accessibility, Play Store requirements, and any external package or library. If you catch yourself writing "Google recommends X" without having searched for it in this session, stop and search.
+Android APIs, Jetpack libraries and Play requirements change faster than any model's training data.
+Before code depends on an API behavior, a library version or pattern, or a Play requirement, check it
+on `developer.android.com` (or the library's official docs) and cite what you found. Recalled
+knowledge is fine for exploring; it isn't evidence for a decision.
 
-## Required Reading — Every Session
+## Lessons learned
 
-Before doing any non-trivial work in this repo, read the **core** lessons in `docs/lessons_learned/`. Each file captures a real mistake from a past PR review or bug and the pattern to apply going forward. Skipping these means re-making the same mistake — these were expensive to learn the first time.
+`docs/lessons_learned/` holds rules from real bugs and PR reviews in this repo — Samsung encoder
+ordering, Surface-size corruption, zero-sample muxes, FGS API gating, CameraX effect attachment —
+that exist nowhere else and each cost a real bug. Before changing code, open
+[`docs/lessons_learned/README.md`](lessons_learned/README.md) and read in full every lesson whose
+**Area** covers the code you are about to change. Lessons outside that area don't need reading.
 
-Order of operations at session start:
-
-1. Read this file and [`docs/OPERATING_INSTRUCTIONS.md`](OPERATING_INSTRUCTIONS.md) (the root `CLAUDE.md` / `AGENTS.md` pointers name both).
-2. Read `docs/lessons_learned/README.md` — it explains the two tiers and carries the index.
-3. Read **every core lesson in full: 008 and 011–042.** These are device- and repo-specific (Samsung encoder ordering, surface-size corruption, zero-sample muxes, FGS API gating, CameraX effect attachment) and exist nowhere else.
-4. **Skim the index rows for the baseline lessons (001–007, 009, 010)** — generic Android/Compose hygiene now largely held by Lint, CI, and IDE inspections. Open one only when the work actually touches that area.
-5. Proceed with the user's request.
-
-When a lesson graduates from "hard-won" to "the tooling catches this now," move it to the baseline tier rather than deleting it — the history stays useful, the mandatory read stays short.
-
-When a PR review surfaces a new pattern worth preserving, add it to `docs/lessons_learned/` using the convention in that folder's README. Commit the lesson alongside the fix it documents.
+When a PR review or bug surfaces a new pattern worth preserving, add a lesson using the convention in
+that folder's README, with its Area, and commit it alongside the fix it documents.
 
 ## Google Android Skills — Precedence
 
@@ -55,9 +53,11 @@ For a new feature or architectural change, prepare a PRD covering problem, succe
 
 **The Architecture Snapshot below (tech stack, source layout, state machine) is the authoritative structural reference. `docs/PRD-mission-control.md` is the durable design record — design tokens, storage layout, decision log; check its decision log before making structural changes.**
 
-### Pushback — required
+### Pushback
 
-Interrogate vague requests. Disagree when something is off. Flag contradictions before acting — never silently overwrite prior decisions. No sycophancy. If a request conflicts with the existing architecture or a prior decision, call it out and explain the tension before proceeding.
+Say so when a request is vague, looks wrong, or conflicts with the existing architecture or a prior
+decision, and explain the tension before acting. Prior decisions live in the PRD decision logs and
+lessons; overwriting one silently loses the reason it was made.
 
 ### Reversibility protocol
 
@@ -65,11 +65,15 @@ Follow `OPERATING_INSTRUCTIONS.md` → Action Boundaries. Complete authorized ed
 
 ### Definition of Done — required before "done" or "Ready for PR"
 
-**Production zero-error rule (non-negotiable):** OpenLoop is live in Production and reachable by billions of users. **Any error the agent encounters while working — a failing test, a compile error, a lint error, a crash — MUST be resolved before a PR is created, even pre-existing failures the agent did not introduce.** "Not my change" is never a reason to open a PR on a red baseline; fix it as part of the work, or stop and escalate to the owner for explicit direction. A PR is opened only from a fully green state (clean debug + release build, 0 test failures, 0 new lint errors). Full policy in **[`docs/DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md)**.
+**Open a PR only from a fully green state.** OpenLoop ships to real users through Google Play, and a
+red baseline hides the next regression. Fix any error you meet while working — failing test, compile
+error, lint error, crash — before opening a PR, including failures that were already there. If the fix
+is genuinely out of scope, stop and ask the owner for direction rather than opening a PR on top of it.
+Full policy in [`docs/DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md).
 
 A change is **not done because it compiles.** Before calling any non-trivial change done or opening a PR, clear the verification gate in **[`docs/DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md)**: baseline → clean build (debug **and** release) genuinely green → requirement checks (e.g. 16 KB `zipalign`) → unit + instrumented tests with 0 failures → **static analysis at zero** (Android Lint 0 errors **and** 0 warnings, the Markdown/spelling/JSON text gates at 0, and the Android Studio "Inspect Code" export parsed to 0 hard findings — see **[`docs/STATIC_ANALYSIS.md`](STATIC_ANALYSIS.md)**) → **actually run the app on an emulator, launch it, capture a screenshot, and run the autonomous onboarding check** → honestly state what could not be verified + a manual QA checklist → attach the screenshot to the PR. "Genuinely green" = `BUILD SUCCESSFUL` **and** exit code 0 **and** zero `e:` **and** zero `w:` lines (never trust a `| tail`-masked exit code). This is the standard, not a nice-to-have.
 
-**The pre-PR sweep is mandatory and mechanical (owner rule, 2026-08-25):** `.\scripts\pre-pr-sweep.ps1` runs every one of those checks to zero and writes `build/sweep-receipt.json`; the `PreToolUse` hook in `.claude/settings.json` refuses `gh pr create` / `create_pull_request` without a receipt for the current `HEAD` on a clean tree. Run it **after the final commit**. If Android Studio or an emulator is unavailable, pass `-SkipInspectCode` / `-SkipConnected` and say so in the PR — never work around the hook. `-SkipConnected` also skips the onboarding check; that skip means onboarding is not verified.
+**The pre-PR sweep is the gate (owner rule, 2026-08-25):** `.\scripts\pre-pr-sweep.ps1` runs every one of those checks to zero and writes `build/sweep-receipt.json`; the `PreToolUse` hook in `.claude/settings.json` refuses `gh pr create` / `create_pull_request` without a receipt for the current `HEAD` on a clean tree. Run it **after the final commit**. If Android Studio or an emulator is unavailable, pass `-SkipInspectCode` / `-SkipConnected` and say so in the PR — never work around the hook. `-SkipConnected` also skips the onboarding check; that skip means onboarding is not verified.
 
 For a branch changing only `.md` files, the existing `-DocsOnly` sweep is the applicable gate
 (`DEFINITION_OF_DONE.md` M2). Report its scope and any skipped IDE inspection; do not claim app
@@ -87,7 +91,7 @@ Capture context, decisions, and open threads continuously. Checkpoint before swi
 
 ### Working style
 
-Show reasoning, not just conclusions. I value breadth and rigor equally — cast a wide net, do it well. Skip filler. Default tone: rigorous, direct, no fluff. Cover things properly but don't pad responses.
+Back conclusions with the evidence behind them: the file, the log line, the doc you checked. Default tone: rigorous and direct, with no filler or padding.
 
 ### Subfolder rules
 
@@ -183,11 +187,11 @@ Design tokens, storage layout, and the engineering decision log live in `docs/PR
 | Document                           | Purpose                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`docs/README.md`](README.md)      | **Documentation layout** — where every `.md` and doc image belongs; enforcement rules                                                                                                                                                                                                                                                      |
-| `docs/DEFINITION_OF_DONE.md`       | **The "Ready for PR" verification gate** — build + test + *run the app + screenshot* before anything is called done. Non-negotiable for non-trivial changes.                                                                                                                                                                               |
-| `docs/lessons_learned/`            | **Distilled rules from past PR reviews and bugs. Read every file at session start — see "Required Reading" above.**                                                                                                                                                                                                                        |
+| `docs/DEFINITION_OF_DONE.md`       | **The "Ready for PR" verification gate** — build + test + *run the app + screenshot* before anything is called done. Applies to every non-trivial change.                                                                                                                                                                               |
+| `docs/lessons_learned/`            | **Distilled rules from past PR reviews and bugs. Read the lessons whose Area covers your change — see "Lessons learned" above.**                                                                                                                                                                                                                        |
 | `docs/PRD-mission-control.md`      | **Durable design record** — design tokens, storage layout, decision log. Check the decision log before structural changes; the Architecture Snapshot above is the structural map.                                                                                                                                                          |
 | `docs/TEST_COVERAGE.md`            | **Testing strategy and inventory.** Defines test directories, pyramid, frameworks, coroutine testing, current coverage, and gaps. Sourced from Google docs. **OEM lanes:** [`docs/guides/oem-regression-testing.md`](guides/oem-regression-testing.md).                                                                                    |
-| `docs/ANDROID_STANDARDS.md`        | **Google Android best practices.** Non-negotiable standards with links to official specs. Consult before introducing new patterns or libraries. §11 covers Android-16 / target-36 rules (now in force — the app targets 36 as of Issue #7).                                                                                                |
+| `docs/ANDROID_STANDARDS.md`        | **Google Android best practices.** The project's standards, with links to official specs. Consult before introducing new patterns or libraries. §11 covers Android-16 / target-36 rules (now in force — the app targets 36 as of Issue #7).                                                                                                |
 | `docs/STATIC_ANALYSIS.md`          | **The "Inspect Code" merge gate.** How OpenLoop reproduces Android Studio's two inspection engines headlessly — Engine 1 (Android Lint, automated by the pr-reviewer skill) and Engine 2 (IDE inspections + proofreading, run locally). Exact commands, the no-baseline policy, and severity mapping.                                      |
 | `docs/guides/`                     | **Plain-English how-tos and durable reference** (reverse algorithm, Robolectric, OEM lanes). Index: [`docs/guides/README.md`](guides/README.md).                                                                                                                                                                                           |
 | `docs/play-store/`                 | **Play Console submission pack** — privacy policy, data safety, store listing copy, signing. **Every public Play release gets a matching GitHub release** — §5 of `release-signing-and-aab.md`; the tag maps a Crashlytics `versionName` to code.                                                                                          |
